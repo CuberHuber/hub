@@ -11,7 +11,7 @@ export interface Idea {
 }
 
 export function slugify(s: string): string {
-  const out = s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const out = s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "");
   return out || "idea";
 }
 
@@ -53,7 +53,7 @@ export function parseIdea(md: string): Idea {
     slug: fm.slug ?? "",
     hypothesis: fm.hypothesis ?? "",
     decision: fm.decision ?? "",
-    status: (fm.status as IdeaStatus) || "incubating",
+    status: (fm.status ?? "") as IdeaStatus,
     themes: fm.themes ? fm.themes.split(/\s+/).filter(Boolean) : [],
     promotedTo: fm.promoted_to ? fm.promoted_to : undefined,
   };
@@ -63,6 +63,7 @@ export function validateIdea(idea: Idea): string[] {
   const errs: string[] = [];
   if (!idea.slug) errs.push("slug required");
   if (!idea.hypothesis) errs.push("hypothesis required");
+  if (!idea.decision) errs.push("decision required");
   if (!IDEA_STATUSES.includes(idea.status)) errs.push(`bad status: ${idea.status}`);
   for (const t of idea.themes) if (!t.startsWith("#")) errs.push(`theme must start with #: ${t}`);
   return errs;

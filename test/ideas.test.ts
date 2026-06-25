@@ -35,3 +35,19 @@ test("validateIdea flags bad status and non-# themes", () => {
   expect(errs.some((e) => e.includes("status"))).toBe(true);
   expect(errs.some((e) => e.includes("theme"))).toBe(true);
 });
+
+test("slugify strips a trailing hyphen left after truncation", () => {
+  const s = slugify("a".repeat(59) + "-b");
+  expect(s.endsWith("-")).toBe(false);
+});
+
+test("parseIdea leaves an empty/missing status empty so validateIdea catches it", () => {
+  const md = `---\nslug: s\nhypothesis: h\ndecision: d\nstatus:\nthemes: #a\npromoted_to:\n---\n`;
+  const idea = parseIdea(md);
+  expect(validateIdea(idea).some((e) => e.includes("status"))).toBe(true);
+});
+
+test("validateIdea requires decision", () => {
+  const errs = validateIdea({ slug: "s", hypothesis: "h", decision: "", status: "incubating", themes: [] });
+  expect(errs.some((e) => e.includes("decision"))).toBe(true);
+});
