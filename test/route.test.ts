@@ -33,3 +33,30 @@ test("resolveRoute longest-prefix wins for nested project path", () => {
 test("resolveRoute returns null for unknown path", () => {
   expect(resolveRoute("@nonexistent", PROJECTS)).toBeNull();
 });
+
+test("parseCapture handles @path at start of line and no themes", () => {
+  const c = parseCapture("@petro-lab do the thing");
+  expect(c.atPath).toBe("petro-lab");
+  expect(c.themes).toEqual([]);
+  expect(c.text).toBe("do the thing");
+});
+
+test("parseCapture leaves atPath undefined when no @ tag", () => {
+  const c = parseCapture("just a free note #payments");
+  expect(c.atPath).toBeUndefined();
+  expect(c.themes).toEqual(["#payments"]);
+  expect(c.text).toBe("just a free note");
+});
+
+test("parseCapture supports non-ASCII (Cyrillic) themes", () => {
+  const c = parseCapture("разобрать отчёт #платежи #данные");
+  expect(c.themes).toEqual(["#платежи", "#данные"]);
+  expect(c.text).toBe("разобрать отчёт");
+});
+
+test("resolveRoute strips a ~/Developer/ prefix", () => {
+  const projects = [{ id: "petro-lab", path: "petro-lab", kind: "project", status: "active", scope: "", themes: [], artifact: "—" }] as any;
+  const r = resolveRoute("~/Developer/petro-lab/kern-api", projects);
+  expect(r?.projectId).toBe("petro-lab");
+  expect(r?.notesFile).toBe("notes/petro-lab/kern-api.md");
+});

@@ -3,12 +3,12 @@ import type { Project } from "./registry";
 export interface Capture { atPath?: string; themes: string[]; text: string; }
 
 export function parseCapture(line: string): Capture {
-  const themes = Array.from(line.matchAll(/(?:^|\s)#([\w-]+)/g)).map((m) => "#" + m[1]);
+  const themes = Array.from(line.matchAll(/(?:^|\s)#([\p{L}\p{N}_-]+)/gu)).map((m) => "#" + m[1]);
   const at = line.match(/(?:^|\s)@(\S+)/);
   const atPath = at ? at[1] : undefined;
   const text = line
     .replace(/(?:^|\s)@\S+/g, " ")
-    .replace(/(?:^|\s)#[\w-]+/g, " ")
+    .replace(/(?:^|\s)#[\p{L}\p{N}_-]+/gu, " ")
     .replace(/\s+/g, " ").trim();
   return { atPath, themes, text };
 }
