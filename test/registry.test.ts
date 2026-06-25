@@ -32,3 +32,18 @@ test("appendProject adds exactly one row", () => {
   const out = appendProject(MD, p);
   expect(parseRegistry(out).length).toBe(2);
 });
+
+test("parseRegistry skips the separator row and keeps data containing dashes", () => {
+  const md = `| id | path | kind | status | scope | themes | artifact |
+|----|------|------|--------|-------|--------|----------|
+| a---b | researches/x | research | active | s | #t | pre---release |`;
+  const ps = parseRegistry(md);
+  expect(ps.length).toBe(1);
+  expect(ps[0].id).toBe("a---b");
+  expect(ps[0].artifact).toBe("pre---release");
+});
+
+test("validateProject rejects a theme missing the # prefix", () => {
+  const errs = validateProject({ id: "x", path: "p", kind: "project", status: "idea", scope: "s", themes: ["payments"], artifact: "—" });
+  expect(errs.some((e) => e.includes("theme"))).toBe(true);
+});

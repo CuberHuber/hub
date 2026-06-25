@@ -16,9 +16,11 @@ export function parseRegistry(md: string): Project[] {
   const out: Project[] = [];
   for (const line of md.split("\n")) {
     const t = line.trim();
-    if (!t.startsWith("|") || t.includes("---")) continue;
+    if (!t.startsWith("|")) continue;
     const c = cells(t);
-    if (c.length < 7 || c[0] === "id") continue;
+    if (c.length < 7) continue;
+    if (c.every((x) => /^[-:]+$/.test(x))) continue; // separator row
+    if (c[0] === "id") continue; // header
     out.push({
       id: c[0], path: c[1], kind: c[2] as Kind, status: c[3] as Status,
       scope: c[4], themes: c[5] ? c[5].split(/\s+/).filter(Boolean) : [], artifact: c[6],
@@ -37,6 +39,7 @@ export function validateProject(p: Project): string[] {
   if (!p.path) errs.push("path required");
   if (!KINDS.includes(p.kind)) errs.push(`bad kind: ${p.kind}`);
   if (!STATUSES.includes(p.status)) errs.push(`bad status: ${p.status}`);
+  for (const t of p.themes) if (!t.startsWith("#")) errs.push(`theme must start with #: ${t}`);
   return errs;
 }
 
