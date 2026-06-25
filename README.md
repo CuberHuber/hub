@@ -26,6 +26,24 @@ bun test
 
 Runs all helper suites (registry, route, relations, hub-cli, gate). All must pass before shipping.
 
+## Use from anywhere
+
+The `hub` command and the `/inbox` + `/recall` skills are available in any terminal session, not just inside `~/Developer/hub/`.
+
+- **`hub` command:** `~/.bun/bin/hub` → `~/Developer/hub/bin/hub` → `bin/hub.ts`
+- **`/inbox` and `/recall` skills:** `~/.claude/skills/{inbox,recall}` → `~/Developer/hub/.claude/skills/{inbox,recall}`
+
+To install (or reinstall) the symlinks on a new machine:
+
+```bash
+ln -sf "$HOME/Developer/hub/bin/hub" "$HOME/.bun/bin/hub"
+mkdir -p "$HOME/.claude/skills"
+ln -sf "$HOME/Developer/hub/.claude/skills/inbox" "$HOME/.claude/skills/inbox"
+ln -sf "$HOME/Developer/hub/.claude/skills/recall" "$HOME/.claude/skills/recall"
+```
+
+The canonical files live in this repo; the symlinks are outside it and are not committed. The creation-gate (registry entity protection) is project-scoped and only fires inside `~/Developer/hub/` — captures and idea parking work ungated from anywhere.
+
 ## Docs
 
 - Specs: `docs/specs/`

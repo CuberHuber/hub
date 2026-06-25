@@ -9,18 +9,18 @@ Dispatcher for `~/Developer/hub/`. Markdown is the source of truth; gbrain is NO
 
 ## Step 0 — persist raw FIRST (durability; never lose a thought)
 Before ANY analysis, persist the user's full raw input verbatim:
-`bun run bin/hub.ts capture "<the user's full raw text>"`
+`hub capture "<the user's full raw text>"`
 (Shell-escape the text safely.) This appends a timestamped `- [ ]` line to `inbox.md`. Do this for every fresh capture before parsing or asking anything. If you were invoked only to drain the queue, skip to Step 1.
 
 ## Step 1 — read the queue (pending only; token-cheap)
-`bun run bin/hub.ts inbox --pending` → `{pending:[{index, raw}]}`. Process only these entries. NEVER read the whole inbox.md.
+`hub inbox --pending` → `{pending:[{index, raw}]}`. Process only these entries. NEVER read the whole inbox.md.
 
 ## Step 2 — classify each pending entry
-`bun run bin/hub.ts route "<raw>"` → `{capture:{atPath,themes,text}, route}`. Note whether `#idea` appears in `raw`.
+`hub route "<raw>"` → `{capture:{atPath,themes,text}, route}`. Note whether `#idea` appears in `raw`.
 
 - **`#idea` present** → PARK as idea (Step 3a), then → Step 4 (archive); skip questions.
 - **`route` non-null** → append `text` as a dated bullet to `route.notesFile` via the Write/Edit tool (create the file with a `# <project>/<component>` heading if missing; for project-level routes the file is `_project.md` with a `# <project>` heading). → Step 4.
-- **`route` null** → judge scope: `bun run bin/hub.ts suggest "<text>"` + read each project's `scope` in `registry.md`.
+- **`route` null** → judge scope: `hub suggest "<text>"` + read each project's `scope` in `registry.md`.
   - one clear fit → confirm, route there (ask component, or default `_project`).
   - several → ask which.
   - out of every scope OR ambiguous → ASK the user: **"Это project / research / deal / idea?"**
@@ -29,7 +29,7 @@ Before ANY analysis, persist the user's full raw input verbatim:
 
 ## Step 3a — park an idea (cheap, ungated)
 Settle a one-line `hypothesis` and the `decision` question ("what are we deciding?") — infer from the text, confirm if unclear. Then:
-`bun run bin/hub.ts idea-new "<hypothesis>" "<decision>" "<#themes>"` → `{slug, path, content}`.
+`hub idea-new "<hypothesis>" "<decision>" "<#themes>"` → `{slug, path, content}`.
 Write `content` to `path` (i.e. `ideas/<slug>.md`) with the Write tool. `ideas/` is NOT gated. Confirm to the user. Then go to Step 4 (archive).
 
 ## Step 3b — propose a new entity (bias to existing; gated)
@@ -49,4 +49,5 @@ For each `#theme`, ensure a line in `themes.md` mapping the theme to the project
 - Prefer existing projects; propose a new entity only when clearly out of scope; never create a registry entity without confirmation + the pending token.
 - Parking an idea is cheap and never gated; promoting IS gated.
 - New entity / promotion = registry row + notes file only; no code scaffold.
-- After any registry/relations change, run `bun run bin/hub.ts validate-registry`.
+- After any registry/relations change, run `hub validate-registry`.
+- If your cwd is NOT `~/Developer/hub`, do Step 0 (capture) and idea parking only; defer creating/promoting a registry entity to a hub session, where the creation-gate is active.
