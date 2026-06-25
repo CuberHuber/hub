@@ -47,3 +47,8 @@ test("validateProject rejects a theme missing the # prefix", () => {
   const errs = validateProject({ id: "x", path: "p", kind: "project", status: "idea", scope: "s", themes: ["payments"], artifact: "—" });
   expect(errs.some((e) => e.includes("theme"))).toBe(true);
 });
+
+test("validateProject rejects a cell containing a pipe", () => {
+  const errs = validateProject({ id: "x", path: "p", kind: "project", status: "idea", scope: "has | pipe", themes: [], artifact: "—" });
+  expect(errs.some((e) => e.includes("scope"))).toBe(true);
+});

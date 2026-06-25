@@ -1,3 +1,6 @@
+import { parseRegistry } from "../../lib/registry";
+import { parseRelations } from "../../lib/relations";
+
 export interface GatePayload {
   tool_name?: string;
   tool_input?: { file_path?: string; content?: string; new_string?: string };
@@ -8,6 +11,7 @@ export interface PendingToken {
 }
 export interface GateResult { block: boolean; reason?: string; }
 interface GateOpts {
+  hubRoot: string;
   developerRoot: string;
   pending: PendingToken | null;
   isInsideForeignRepo: (p: string) => boolean;
@@ -15,8 +19,8 @@ interface GateOpts {
 
 export function evaluateGate(payload: GatePayload, opts: GateOpts): GateResult {
   const fp = payload.tool_input?.file_path || "";
-  const isRegistry = fp.endsWith("registry.md");
-  const isRelations = fp.endsWith("relations.md");
+  const isRegistry = fp === `${opts.hubRoot}/registry.md`;
+  const isRelations = fp === `${opts.hubRoot}/relations.md`;
   if (!isRegistry && !isRelations) return { block: false };
 
   if (!fp.startsWith(opts.developerRoot)) {
@@ -34,14 +38,14 @@ export function evaluateGate(payload: GatePayload, opts: GateOpts): GateResult {
     if (!t.id) {
       return { block: true, reason: "creation-gate: token has no id; refusing registry write" };
     }
-    if (!body.includes(`| ${t.id} |`)) {
-      return { block: true, reason: `creation-gate: new registry row does not match confirmed id "${t.id}"` };
+    if (!parseRegistry(body).some((p) => p.id === t.id)) {
+      return { block: true, reason: `creation-gate: no registry row with confirmed id "${t.id}" in the write` };
     }
   }
   if (isRelations) {
     const rel = t.relation;
-    if (!rel || !body.includes(rel.from) || !body.includes(rel.to) || !body.includes(`--${rel.type}-->`)) {
-      return { block: true, reason: "creation-gate: new relation does not match confirmed token" };
+    if (!rel || !parseRelations(body).some((e) => e.from === rel.from && e.type === rel.type && e.to === rel.to)) {
+      return { block: true, reason: "creation-gate: no relation matching the confirmed token in the write" };
     }
   }
   return { block: false };
@@ -71,7 +75,7 @@ if (import.meta.main) {
     return false;
   };
 
-  const res = evaluateGate(payload, { developerRoot: DEV, pending, isInsideForeignRepo });
+  const res = evaluateGate(payload, { hubRoot: HUB, developerRoot: DEV, pending, isInsideForeignRepo });
   if (res.block) { console.error(res.reason); process.exit(2); }
   try { await Bun.write(`${HUB}/.hub/pending.json`, "{}"); } catch { /* ignore */ }
   process.exit(0);

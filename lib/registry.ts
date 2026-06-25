@@ -40,6 +40,8 @@ export function validateProject(p: Project): string[] {
   if (!KINDS.includes(p.kind)) errs.push(`bad kind: ${p.kind}`);
   if (!STATUSES.includes(p.status)) errs.push(`bad status: ${p.status}`);
   for (const t of p.themes) if (!t.startsWith("#")) errs.push(`theme must start with #: ${t}`);
+  for (const [k, v] of [["id", p.id], ["path", p.path], ["scope", p.scope], ["artifact", p.artifact]] as const)
+    if (v.includes("|")) errs.push(`${k} must not contain '|'`);
   return errs;
 }
 
