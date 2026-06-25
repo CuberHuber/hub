@@ -1,0 +1,9 @@
+{
+  "name": "hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "hub": "bun run bin/hub.ts"
+  }
+}

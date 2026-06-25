@@ -1,0 +1,4 @@
+node_modules/
+.hub/pending.json
+*.log
+.DS_Store
