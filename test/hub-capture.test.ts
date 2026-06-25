@@ -44,3 +44,18 @@ test("idea-new prints a unique slug and serialized content", async () => {
   expect(r.content).toContain("status: incubating");
   expect(r.content).toContain("themes: #payments #http3");
 });
+
+test("capture rejects empty/whitespace raw and writes nothing", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "hub-"));
+  writeFileSync(join(tmp, "inbox.md"), "# Inbox\n");
+  const r = await runIn(tmp, ["capture", "   "]);
+  expect(r.ok).toBe(false);
+  expect(readFileSync(join(tmp, "inbox.md"), "utf8")).toBe("# Inbox\n");
+});
+
+test("idea-new normalizes themes missing the # prefix", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "hub-"));
+  const r = await runIn(tmp, ["idea-new", "some idea", "decide?", "payments http3"]);
+  expect(r.content).toContain("#payments");
+  expect(r.content).toContain("#http3");
+});

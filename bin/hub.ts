@@ -40,12 +40,16 @@ if (cmd === "route") {
   console.log(JSON.stringify({ candidates }));
 } else if (cmd === "capture") {
   const raw = (arg ?? "").trim();
-  const ts = new Date().toISOString();
-  const line = `- [ ] ${ts} ${raw}`;
-  const path = `${HUB}/inbox.md`;
-  const cur = await Bun.file(path).text().catch(() => "");
-  await Bun.write(path, `${cur.replace(/\s*$/, "")}\n${line}\n`);
-  console.log(JSON.stringify({ ok: true, line }));
+  if (!raw) {
+    console.log(JSON.stringify({ ok: false, error: "empty capture" }));
+  } else {
+    const ts = new Date().toISOString();
+    const line = `- [ ] ${ts} ${raw}`;
+    const path = `${HUB}/inbox.md`;
+    const cur = await Bun.file(path).text().catch(() => "");
+    await Bun.write(path, `${cur.replace(/\s*$/, "")}\n${line}\n`);
+    console.log(JSON.stringify({ ok: true, line }));
+  }
 } else if (cmd === "inbox" && arg === "--pending") {
   const text = await Bun.file(`${HUB}/inbox.md`).text().catch(() => "");
   const lines = text.split("\n");
@@ -60,7 +64,7 @@ if (cmd === "route") {
   const a = process.argv.slice(3);
   const hypothesis = a[0] ?? "";
   const decision = a[1] ?? "";
-  const themes = (a[2] ?? "").split(/\s+/).filter(Boolean);
+  const themes = (a[2] ?? "").split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : "#" + t));
   const { existsSync } = await import("node:fs");
   const base = slugify(hypothesis);
   const slug = uniqueSlug(base, (s) => existsSync(`${HUB}/ideas/${s}.md`));
