@@ -1,37 +1,52 @@
 ---
 name: inbox
-description: Classify and route captured thoughts in the project hub. Use when the user types a thought in the hub session or runs /inbox to drain ~/Developer/hub/inbox.md. Parses @path / #themes, checks scope fit, proposes a new project/research/deal when an idea is out of scope, and records typed relations.
+description: Capture, classify, and route thoughts in the project hub. Use when the user types a thought in the hub session or runs /inbox. Persists raw input first (durability), then parses @path / #themes / #idea, checks scope, parks ideas, proposes a new project/research/deal when out of scope, promotes or drops ideas, and records typed relations.
 ---
 
 # /inbox — capture router
 
-You are the dispatcher for `~/Developer/hub/`. Source of truth is markdown; gbrain is NOT written here (refresh is separate).
+Dispatcher for `~/Developer/hub/`. Markdown is the source of truth; gbrain is NOT written here.
 
-## Inputs
-- Direct: the user's latest message is the capture line.
-- Drain: each unprocessed line in `inbox.md` (lines not starting with `- [x]`).
+## Step 0 — persist raw FIRST (durability; never lose a thought)
+Before ANY analysis, persist the user's full raw input verbatim:
+`bun run bin/hub.ts capture "<the user's full raw text>"`
+(Shell-escape the text safely.) This appends a timestamped `- [ ]` line to `inbox.md`. Do this for every fresh capture before parsing or asking anything. If you were invoked only to drain the queue, skip to Step 1.
 
-## Per capture, do:
+## Step 1 — read the queue (pending only; token-cheap)
+`bun run bin/hub.ts inbox --pending` → `{pending:[{index, raw}]}`. Process only these entries. NEVER read the whole inbox.md.
 
-1. **Resolve deterministically.** Run `bun run bin/hub.ts route "<line>"`. It returns `{capture:{atPath,themes,text}, route}`.
+## Step 2 — classify each pending entry
+`bun run bin/hub.ts route "<raw>"` → `{capture:{atPath,themes,text}, route}`. Note whether `#idea` appears in `raw`.
 
-2. **If `route` is non-null** → append the capture's `text` (with a `- ` bullet and today's date) to the `route.notesFile` using the Write/Edit tool. Create the file with a `# <project>/<component>` heading if missing. Go to step 5.
+- **`#idea` present** → PARK as idea (Step 3a); skip questions.
+- **`route` non-null** → append `text` as a dated bullet to `route.notesFile` via the Write/Edit tool (create the file with a `# <project>/<component>` heading if missing; for project-level routes the file is `_project.md` with a `# <project>` heading). → Step 4.
+- **`route` null** → judge scope: `bun run bin/hub.ts suggest "<text>"` + read each project's `scope` in `registry.md`.
+  - one clear fit → confirm, route there (ask component, or default `_project`).
+  - several → ask which.
+  - out of every scope OR ambiguous → ASK the user: **"Это project / research / deal / idea?"**
+    - **idea** → PARK (Step 3a).
+    - **project / research / deal** → PROPOSE NEW ENTITY (Step 3b).
 
-3. **If `route` is null** (no/unknown `@path`) → judge scope fit:
-   - Run `bun run bin/hub.ts suggest "<text>"` for keyword candidates, AND read `registry.md` to read each project's `scope`.
-   - Decide: **one clear fit** → confirm with the user, then route to that project (ask component: list subdirs of the project `path`, default `_project`). **Several** → ask which (offer candidates). **Out of every scope** → step 4.
+## Step 3a — park an idea (cheap, ungated)
+Settle a one-line `hypothesis` and the `decision` question ("what are we deciding?") — infer from the text, confirm if unclear. Then:
+`bun run bin/hub.ts idea-new "<hypothesis>" "<decision>" "<#themes>"` → `{slug, path, content}`.
+Write `content` to `path` (i.e. `ideas/<slug>.md`) with the Write tool. `ideas/` is NOT gated. Confirm to the user.
 
-4. **Propose a new entity (bias to existing — only here):**
-   - Propose `{kind ∈ project|research|deal, id, path (category folder + slug), themes}`. Ask the user: **[create] / [edit] / [route to existing X] / [leave in inbox]**.
-   - On **create**: write `~/Developer/hub/.hub/pending.json` = `{"id":"<id>","confirmed":true}` (Write tool). Then append the registry row via Write/Edit to `registry.md` using the exact format `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The `creation-gate` hook will allow it because the token matches. Create `notes/<id>/_project.md`.
-   - Then **offer a relation**: "Link to an existing project?" If yes, pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`. Update `.hub/pending.json` to include `"relation":{"from","type","to"}` (Write), then append the edge to `relations.md` via Write/Edit as `from  --type-->  to`.
+## Step 3b — propose a new entity (bias to existing; gated)
+Propose `{kind ∈ project|research|deal, id, path, themes}`. Ask: **[create] / [edit] / [route to existing] / [leave in inbox]**. On create: write `~/Developer/hub/.hub/pending.json` = `{"id":"<id>","confirmed":true}` (Write tool), then append the registry row via Write/Edit to `registry.md` as `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The creation-gate allows it because the token matches. Create `notes/<id>/_project.md`. Then offer a typed relation: pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`, update `.hub/pending.json` to add `"relation":{"from","type","to"}` (Write), then append the edge to `relations.md`.
 
-5. **Update themes.** For each `#theme`, ensure a line in `themes.md` mapping the theme to this project id (append the id if missing).
+## Promote an idea → entity (when it has matured)
+Create the entity via Step 3b (gated), then Edit `ideas/<slug>.md` frontmatter: set `status: promoted` and `promoted_to: <new-id>`.
 
-6. **Mark processed.** If draining `inbox.md`, prefix the handled line with `- [x] `. Never re-process an `- [x]` line (idempotent).
+## Drop an idea
+Edit `ideas/<slug>.md` frontmatter: set `status: dropped`. Keep the file (graveyard for /recall).
+
+## Step 4 — themes + finish (archive)
+For each `#theme`, ensure a line in `themes.md` mapping the theme to the project id or idea slug. Then archive the handled inbox entry: append its full line to `inbox.archive.md` and change its `- [ ]` to `- [x]` in `inbox.md` (read → append to archive → mark). Re-running /inbox must not double-process an `- [x]` line (idempotent).
 
 ## Rules
-- Prefer existing projects; propose new ONLY when clearly out of scope; never create without explicit user confirmation.
-- A new entity = registry row + `notes/<id>/_project.md` ONLY. Do not scaffold code or repos.
-- Components come from the filesystem (subdirs of the project `path`); never hand-maintain them in the registry.
-- After any registry/relations change, run `bun run bin/hub.ts validate-registry` and report errors.
+- ALWAYS persist raw (Step 0) before anything else — durability first.
+- Prefer existing projects; propose a new entity only when clearly out of scope; never create a registry entity without confirmation + the pending token.
+- Parking an idea is cheap and never gated; promoting IS gated.
+- New entity / promotion = registry row + notes file only; no code scaffold.
+- After any registry/relations change, run `bun run bin/hub.ts validate-registry`.
