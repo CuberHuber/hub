@@ -27,11 +27,16 @@ export function evaluateGate(payload: GatePayload, opts: GateOpts): GateResult {
   }
   const body = payload.tool_input?.content ?? payload.tool_input?.new_string ?? "";
   const t = opts.pending;
-  if (!t || !t.confirmed) {
+  if (!t || t.confirmed !== true) {
     return { block: true, reason: "creation-gate: no confirmed user decision. Ask the user to confirm, then write ~/Developer/hub/.hub/pending.json before creating." };
   }
-  if (isRegistry && !body.includes(`| ${t.id} |`)) {
-    return { block: true, reason: `creation-gate: new registry row does not match confirmed id "${t.id}"` };
+  if (isRegistry) {
+    if (!t.id) {
+      return { block: true, reason: "creation-gate: token has no id; refusing registry write" };
+    }
+    if (!body.includes(`| ${t.id} |`)) {
+      return { block: true, reason: `creation-gate: new registry row does not match confirmed id "${t.id}"` };
+    }
   }
   if (isRelations) {
     const rel = t.relation;
@@ -58,6 +63,7 @@ if (import.meta.main) {
   const { dirname } = await import("node:path");
   const isInsideForeignRepo = (p: string): boolean => {
     let dir = dirname(p);
+    // NOTE: assumes ~/Developer itself is not a git repo; the walk stops at developerRoot.
     while (dir.startsWith(DEV) && dir !== DEV) {
       if (dir !== HUB && existsSync(`${dir}/.git`)) return true;
       dir = dirname(dir);

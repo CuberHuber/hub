@@ -39,3 +39,21 @@ test("blocks relation write that does not match token", () => {
     { developerRoot: DEV, pending: { id: "", confirmed: true, relation: { from: "x", type: "depends-on", to: "y" } }, isInsideForeignRepo: noForeign });
   expect(r.block).toBe(true);
 });
+
+test("blocks a gated write inside a foreign git repo", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/registry.md`, content: "| ok | p | research | idea | s |  | — |" } },
+    { developerRoot: DEV, pending: { id: "ok", confirmed: true }, isInsideForeignRepo: () => true });
+  expect(r.block).toBe(true);
+});
+
+test("blocks registry write when confirmed token has an empty id (no '| |' spoof)", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/registry.md`, content: "| |" } },
+    { developerRoot: DEV, pending: { id: "", confirmed: true }, isInsideForeignRepo: () => false });
+  expect(r.block).toBe(true);
+});
+
+test("blocks when confirmed is not strictly true", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/registry.md`, content: "| x |" } },
+    { developerRoot: DEV, pending: { id: "x", confirmed: 1 as any }, isInsideForeignRepo: () => false });
+  expect(r.block).toBe(true);
+});
