@@ -18,7 +18,7 @@ Before ANY analysis, persist the user's full raw input verbatim:
 ## Step 2 — classify each pending entry
 `bun run bin/hub.ts route "<raw>"` → `{capture:{atPath,themes,text}, route}`. Note whether `#idea` appears in `raw`.
 
-- **`#idea` present** → PARK as idea (Step 3a); skip questions.
+- **`#idea` present** → PARK as idea (Step 3a), then → Step 4 (archive); skip questions.
 - **`route` non-null** → append `text` as a dated bullet to `route.notesFile` via the Write/Edit tool (create the file with a `# <project>/<component>` heading if missing; for project-level routes the file is `_project.md` with a `# <project>` heading). → Step 4.
 - **`route` null** → judge scope: `bun run bin/hub.ts suggest "<text>"` + read each project's `scope` in `registry.md`.
   - one clear fit → confirm, route there (ask component, or default `_project`).
@@ -30,10 +30,10 @@ Before ANY analysis, persist the user's full raw input verbatim:
 ## Step 3a — park an idea (cheap, ungated)
 Settle a one-line `hypothesis` and the `decision` question ("what are we deciding?") — infer from the text, confirm if unclear. Then:
 `bun run bin/hub.ts idea-new "<hypothesis>" "<decision>" "<#themes>"` → `{slug, path, content}`.
-Write `content` to `path` (i.e. `ideas/<slug>.md`) with the Write tool. `ideas/` is NOT gated. Confirm to the user.
+Write `content` to `path` (i.e. `ideas/<slug>.md`) with the Write tool. `ideas/` is NOT gated. Confirm to the user. Then go to Step 4 (archive).
 
 ## Step 3b — propose a new entity (bias to existing; gated)
-Propose `{kind ∈ project|research|deal, id, path, themes}`. Ask: **[create] / [edit] / [route to existing] / [leave in inbox]**. On create: write `~/Developer/hub/.hub/pending.json` = `{"id":"<id>","confirmed":true}` (Write tool), then append the registry row via Write/Edit to `registry.md` as `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The creation-gate allows it because the token matches. Create `notes/<id>/_project.md`. Then offer a typed relation: pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`, update `.hub/pending.json` to add `"relation":{"from","type","to"}` (Write), then append the edge to `relations.md`.
+Propose `{kind ∈ project|research|deal, id, path, themes}`. Ask: **[create] / [edit] / [route to existing] / [leave in inbox]**. On create: write `~/Developer/hub/.hub/pending.json` = `{"id":"<id>","confirmed":true}` (Write tool), then append the registry row via Write/Edit to `registry.md` as `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The creation-gate allows it because the token matches. Create `notes/<id>/_project.md`. Then offer a typed relation: pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`, update `.hub/pending.json` to add `"relation":{"from","type","to"}` (Write), then append the edge to `relations.md` in the exact format `from  --type-->  to`.
 
 ## Promote an idea → entity (when it has matured)
 Create the entity via Step 3b (gated), then Edit `ideas/<slug>.md` frontmatter: set `status: promoted` and `promoted_to: <new-id>`.
