@@ -3,6 +3,7 @@ import { evaluateGate } from "../.claude/hooks/creation-gate";
 
 const DEV = "/Users/barista/Developer";
 const noForeign = () => false;
+const base = { hubRoot: `${DEV}/hub`, developerRoot: DEV, pending: null, isInsideForeignRepo: noForeign };
 
 test("ignores writes to non-gated files", () => {
   const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/notes/x/_project.md`, content: "x" } },
@@ -79,5 +80,85 @@ test("does not gate a note whose filename merely ends in registry.md", () => {
 test("allows a relation write that matches the confirmed token exactly", () => {
   const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/relations.md`, content: "a  --relates-to-->  b" } },
     { hubRoot: `${DEV}/hub`, developerRoot: DEV, pending: { id: "", confirmed: true, relation: { from: "a", type: "relates-to", to: "b" } }, isInsideForeignRepo: () => false });
+  expect(r.block).toBe(false);
+});
+
+// --- hub write-protection: structural/dev surface gated to HUB_DEV sessions ---
+
+test("blocks a foreign spec written into docs/ in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/docs/specs/2026-06-25-meetup-spec.md`, content: "# spec" } },
+    { ...base, hubDev: false });
+  expect(r.block).toBe(true);
+});
+
+test("allows a write into docs/ in a hub-development session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/docs/specs/2026-06-25-meetup-spec.md`, content: "# spec" } },
+    { ...base, hubDev: true });
+  expect(r.block).toBe(false);
+});
+
+test("blocks an unknown new top-level dir under hub in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/src/index.ts`, content: "x" } },
+    { ...base, hubDev: false });
+  expect(r.block).toBe(true);
+});
+
+test("blocks a stray top-level file under hub in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/scratch.md`, content: "x" } },
+    { ...base, hubDev: false });
+  expect(r.block).toBe(true);
+});
+
+test("blocks a hub source edit (lib/) in a non-dev session, allows it in a dev session", () => {
+  const fp = `${DEV}/hub/lib/registry.ts`;
+  expect(evaluateGate({ tool_input: { file_path: fp, new_string: "x" } }, { ...base, hubDev: false }).block).toBe(true);
+  expect(evaluateGate({ tool_input: { file_path: fp, new_string: "x" } }, { ...base, hubDev: true }).block).toBe(false);
+});
+
+test("blocks .superpowers/ writes in a non-dev session (foreign tool state is not capture surface)", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/.superpowers/sdd/task.md`, content: "x" } },
+    { ...base, hubDev: false });
+  expect(r.block).toBe(true);
+});
+
+// capture surface stays open in non-dev sessions
+
+test("allows ideas/ write in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/ideas/foo.md`, content: "x" } }, { ...base, hubDev: false });
+  expect(r.block).toBe(false);
+});
+
+test("allows themes.md write in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/themes.md`, new_string: "x" } }, { ...base, hubDev: false });
+  expect(r.block).toBe(false);
+});
+
+test("allows inbox.archive.md route/archive write in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/inbox.archive.md`, new_string: "x" } }, { ...base, hubDev: false });
+  expect(r.block).toBe(false);
+});
+
+test("allows .cast/ recording write in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/.cast/meetup-2.cast`, content: "x" } }, { ...base, hubDev: false });
+  expect(r.block).toBe(false);
+});
+
+// the dev flag does NOT bypass the registry/relations confirm-token gate
+
+test("registry write still requires a token even in a hub-development session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub/registry.md`, content: "| x |" } },
+    { ...base, hubDev: true, pending: null });
+  expect(r.block).toBe(true);
+});
+
+// writes outside the hub are never gated, dev flag or not
+
+test("does not gate writes outside the hub root in a non-dev session", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/meetup/spec.md`, content: "x" } }, { ...base, hubDev: false });
+  expect(r.block).toBe(false);
+});
+
+test("does not gate a sibling dir that merely shares the hub prefix (hub-backup)", () => {
+  const r = evaluateGate({ tool_input: { file_path: `${DEV}/hub-backup/docs/x.md`, content: "x" } }, { ...base, hubDev: false });
   expect(r.block).toBe(false);
 });

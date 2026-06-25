@@ -20,4 +20,6 @@ This directory is the project hub. When the user types a thought here, treat it 
 - Other skills (superpowers, gstack, ecc) trigger themselves by description — do not re-declare them here.
 
 ## Safeguards
-- `creation-gate` (PreToolUse hook) blocks new registry rows / relations unless `~/Developer/hub/.hub/pending.json` holds a matching `confirmed` token. Bias to existing projects; never create without confirmation.
+- `creation-gate` (PreToolUse hook on Write|Edit) guards the hub root with two layers:
+  1. **Write-protection** — outside a hub-development session, only the *capture surface* is writable: `inbox*.md`, `themes.md`, `notes/**`, `ideas/**`, `.hub/**`, `.remember/**`, `.cast/**` (plus `registry.md`/`relations.md`, gated below). Any other write under `~/Developer/hub` (e.g. `docs/`, `lib/`, `.claude/`, a foreign skill's spec) is hard-blocked (exit 2). To develop the hub itself, launch the session with `HUB_DEV=1` — that unlocks the full structural/dev surface. This is why `/inbox` capture/routing works from any session but foreign skills can't dump artifacts into the hub.
+  2. **Creation gate** — new `registry.md` rows / `relations.md` edges require a matching `confirmed` token in `~/Developer/hub/.hub/pending.json`. The `HUB_DEV` flag does NOT bypass this. Bias to existing projects; never create without confirmation.
