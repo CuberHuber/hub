@@ -2,3 +2,16 @@ node_modules/
 .hub/pending.json
 *.log
 .DS_Store
+.gstack/
+
+# user data lives in the data home (~/.hub), never in the plugin repo
+/inbox.md
+/inbox.archive.md
+/registry.md
+/themes.md
+/relations.md
+/notes/
+/ideas/
+/.hub/
+/.state/
+/.migration-backup-*/
