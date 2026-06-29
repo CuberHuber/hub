@@ -1,8 +1,9 @@
 import { parseRegistry, validateProject } from "../lib/registry";
 import { parseCapture, resolveRoute } from "../lib/route";
 import { slugify, uniqueSlug, serializeIdea } from "../lib/ideas";
+import { dataHome } from "../lib/paths";
 
-const HUB = process.env.HUB_ROOT || `${process.env.HOME}/Developer/hub`;
+const HUB = dataHome();
 
 async function readRegistry() {
   try { return parseRegistry(await Bun.file(`${HUB}/registry.md`).text()); }
