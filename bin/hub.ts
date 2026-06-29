@@ -1,7 +1,7 @@
 import { parseRegistry, validateProject } from "../lib/registry";
 import { parseCapture, resolveRoute } from "../lib/route";
 import { slugify, uniqueSlug, serializeIdea } from "../lib/ideas";
-import { dataHome } from "../lib/paths";
+import { dataHome, tokenPath } from "../lib/paths";
 
 const HUB = dataHome();
 
@@ -71,6 +71,25 @@ if (cmd === "route") {
   const slug = uniqueSlug(base, (s) => existsSync(`${HUB}/ideas/${s}.md`));
   const content = serializeIdea({ slug, hypothesis, decision, status: "incubating", themes });
   console.log(JSON.stringify({ slug, path: `ideas/${slug}.md`, content }));
+} else if (cmd === "gate-confirm-project") {
+  const id = (arg ?? "").trim();
+  const { mkdirSync } = await import("node:fs");
+  const { dirname } = await import("node:path");
+  const p = tokenPath();
+  mkdirSync(dirname(p), { recursive: true });
+  const token = { id, confirmed: true };
+  await Bun.write(p, JSON.stringify(token));
+  console.log(JSON.stringify({ ok: true, tokenPath: p, token }));
+} else if (cmd === "gate-confirm-relation") {
+  const a = process.argv.slice(3);
+  const relation = { from: a[0] ?? "", type: a[1] ?? "", to: a[2] ?? "" };
+  const { mkdirSync } = await import("node:fs");
+  const { dirname } = await import("node:path");
+  const p = tokenPath();
+  mkdirSync(dirname(p), { recursive: true });
+  const token = { id: "", confirmed: true, relation };
+  await Bun.write(p, JSON.stringify(token));
+  console.log(JSON.stringify({ ok: true, tokenPath: p, token }));
 } else {
   console.log(JSON.stringify({ error: `unknown command: ${cmd}` }));
 }
