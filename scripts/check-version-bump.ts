@@ -5,8 +5,16 @@ if (!base) { console.error("usage: check-version-bump <base-ref>"); process.exit
 
 async function sh(cmd: string[]): Promise<string> {
   const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
-  const out = await new Response(p.stdout).text();
-  await p.exited;
+  const [out, err] = await Promise.all([
+    new Response(p.stdout).text(),
+    new Response(p.stderr).text(),
+  ]);
+  const code = await p.exited;
+  if (code !== 0) {
+    process.stderr.write(err);
+    console.error(`git command failed (${cmd.join(" ")}): exit ${code}`);
+    process.exit(2);
+  }
   return out;
 }
 
