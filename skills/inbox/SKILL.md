@@ -1,11 +1,12 @@
 ---
 name: inbox
 description: Capture, classify, and route thoughts in the project hub. Use when the user types a thought in the hub session or runs /inbox. Persists raw input first (durability), then parses @path / #themes / #idea, checks scope, parks ideas, proposes a new project/research/deal when out of scope, promotes or drops ideas, and records typed relations.
+allowed-tools: Bash(hub *), Read, Write, Edit
 ---
 
 # /inbox — capture router
 
-Dispatcher for `~/Developer/hub/`. Markdown is the source of truth; gbrain is NOT written here.
+Dispatcher for the hub data home (`~/.hub` by default; the `hub` CLI resolves it). Markdown is the source of truth; gbrain is NOT written here.
 
 ## Step 0 — persist raw FIRST (durability; never lose a thought)
 Before ANY analysis, persist the user's full raw input verbatim:
@@ -33,7 +34,7 @@ Settle a one-line `hypothesis` and the `decision` question ("what are we decidin
 Write `content` to `path` (i.e. `ideas/<slug>.md`) with the Write tool. `ideas/` is NOT gated. Confirm to the user. Then go to Step 4 (archive).
 
 ## Step 3b — propose a new entity (bias to existing; gated)
-Propose `{kind ∈ project|research|deal, id, path, themes}`. Ask: **[create] / [edit] / [route to existing] / [leave in inbox]**. On create: write `~/Developer/hub/.hub/pending.json` = `{"id":"<id>","confirmed":true}` (Write tool), then append the registry row via Write/Edit to `registry.md` as `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The creation-gate allows it because the token matches. Create `notes/<id>/_project.md`. Then offer a typed relation: pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`, update `.hub/pending.json` to add `"relation":{"from","type","to"}` (Write), then append the edge to `relations.md` in the exact format `from  --type-->  to`.
+Propose `{kind ∈ project|research|deal, id, path, themes}`. Ask: **[create] / [edit] / [route to existing] / [leave in inbox]**. On create: run `hub gate-confirm-project "<id>"` (it writes the gate token), then append the registry row via Write/Edit to `registry.md` as `| id | path | kind | status | scope | themes | artifact |` (status `idea`). The creation-gate allows it because the token matches. Create `notes/<id>/_project.md`. Then offer a typed relation: pick target + type ∈ `relates-to | spun-off-from | depends-on | feeds-artifact`, run `hub gate-confirm-relation "<from>" "<type>" "<to>"`, then append the edge to `relations.md` in the exact format `from  --type-->  to`.
 
 ## Promote an idea → entity (when it has matured)
 Create the entity via Step 3b (gated), then Edit `ideas/<slug>.md` frontmatter: set `status: promoted` and `promoted_to: <new-id>`.
@@ -50,4 +51,4 @@ For each `#theme`, ensure a line in `themes.md` mapping the theme to the project
 - Parking an idea is cheap and never gated; promoting IS gated.
 - New entity / promotion = registry row + notes file only; no code scaffold.
 - After any registry/relations change, run `hub validate-registry`.
-- If your cwd is NOT `~/Developer/hub`, do Step 0 (capture) and idea parking only; defer creating/promoting a registry entity to a hub session, where the creation-gate is active.
+- The creation-gate runs whenever the hub plugin is active, so creating/promoting a registry entity works from any session — always via `hub gate-confirm-*` before the registry/relations write.

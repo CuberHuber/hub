@@ -1,6 +1,7 @@
 ---
 name: recall
 description: Recall and explore knowledge across all hub projects via gbrain. Use when the user asks what they have on a topic, what relates to / feeds / depends on a project, what they worked on recently, or which projects have gone stale. Reads via gbrain MCP (the CLI is unreliable on this machine).
+allowed-tools: Read, Bash(bash scripts/gbrain-import.sh)
 ---
 
 # /recall — query the brain
