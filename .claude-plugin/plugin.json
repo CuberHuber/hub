@@ -1,6 +1,6 @@
 {
   "name": "hub",
-  "version": "1.0.1",
+  "version": "0.0.2",
   "description": "Single-terminal capture-classify-route for many parallel projects. Markdown is the source of truth; gbrain is an optional recall index.",
   "author": { "name": "CuberHuber", "url": "https://github.com/CuberHuber" },
   "homepage": "https://github.com/CuberHuber/hub",
