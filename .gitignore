@@ -21,3 +21,7 @@ node_modules/
 .idea/
 .playwright-mcp/
 .cast/
+.remember/
+.superpowers/
+docs/plans/
+docs/specs/
