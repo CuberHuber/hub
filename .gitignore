@@ -15,3 +15,13 @@ node_modules/
 /.hub/
 /.state/
 /.migration-backup-*/
+
+# personal dev config + local tool cruft (not for the public repo)
+.claude/settings.local.json
+.idea/
+.playwright-mcp/
+.cast/
+.remember/
+.superpowers/
+docs/plans/
+docs/specs/
